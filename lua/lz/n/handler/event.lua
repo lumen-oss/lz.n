@@ -5,7 +5,8 @@ local loader = require("lz.n.loader")
 ---@field group? string
 ---@field exclude? string[] augroups to exclude
 ---@field data? unknown
----@field buffer? number
+---@field buffer number
+---@field pattern? string
 
 ---@class lz.n.EventHandler: lz.n.Handler
 ---@field events table<string,true>
@@ -122,8 +123,9 @@ local event_triggers = {
 ---@param event string
 ---@param buf integer
 ---@param data unknown
+---@param pattern? string
 ---@return lz.n.EventOpts[]
-local function get_state(event, buf, data)
+local function get_state(event, buf, data, pattern)
     ---@type lz.n.EventOpts[]
     local st = {}
     while event do
@@ -133,9 +135,11 @@ local function get_state(event, buf, data)
             exclude = event ~= "FileType" and get_augroups(event) or nil,
             buffer = buf,
             data = data,
+            pattern = pattern,
         }
         table.insert(st, 1, event_opts)
         data = nil -- only pass the data to the first event
+        pattern = nil
         event = event_triggers[event]
     end
     return st
@@ -146,12 +150,22 @@ end
 local function _trigger(opts)
     xpcall(
         function()
-            vim.api.nvim_exec_autocmds(opts.event, {
-                buffer = opts.buffer,
-                group = opts.group,
-                modeline = false,
-                data = opts.data,
-            })
+            if opts.pattern == nil then
+                return vim.api.nvim_exec_autocmds(opts.event, {
+                    buffer = opts.buffer,
+                    group = opts.group,
+                    modeline = false,
+                    data = opts.data,
+                })
+            end
+            vim.api.nvim_buf_call(opts.buffer, function()
+                vim.api.nvim_exec_autocmds(opts.event, {
+                    pattern = opts.pattern,
+                    group = opts.group,
+                    modeline = false,
+                    data = opts.data,
+                })
+            end)
         end,
         vim.schedule_wrap(function(err)
             vim.notify(err, vim.log.levels.ERROR)
@@ -197,7 +211,7 @@ local function add_event(event)
             end
             -- HACK: work-around for https://github.com/neovim/neovim/issues/25526
             done = true
-            local state_before_load = get_state(ev.event, ev.buf, ev.data)
+            local state_before_load = get_state(ev.event, ev.buf, ev.data, ev.match ~= "" and ev.match or nil)
             state.each_pending(event.id, loader.load)
             ---@param s lz.n.EventOpts
             vim.iter(state_before_load):each(function(s)
