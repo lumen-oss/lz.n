@@ -102,6 +102,30 @@ describe("handlers.event", function()
         assert.True(triggered)
         loader._load = orig_load
     end)
+    it("Replayed events include the pattern", function()
+        ---@type lz.n.Plugin
+        local plugin = {
+            name = "foo",
+        }
+        event.parse(plugin, "User MyEvent")
+        local matches = {}
+        local orig_load = loader._load
+        ---@diagnostic disable-next-line: duplicate-set-field
+        loader._load = function(...)
+            orig_load(...)
+            vim.api.nvim_create_autocmd("User", {
+                pattern = "MyEvent",
+                group = vim.api.nvim_create_augroup("foo_205", {}),
+                callback = function(ev)
+                    table.insert(matches, ev.match)
+                end,
+            })
+        end
+        event.add(plugin)
+        vim.api.nvim_exec_autocmds("User", { pattern = "MyEvent" })
+        loader._load = orig_load
+        assert.same({ "MyEvent" }, matches)
+    end)
     it("DeferredUIEnter", function()
         ---@type lz.n.Plugin
         local plugin = {
