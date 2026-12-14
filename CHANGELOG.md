@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.1](https://github.com/lumen-oss/lz.n/compare/v3.2.0...v3.2.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **event:** replay patterns for lazily loaded plugins ([#256](https://github.com/lumen-oss/lz.n/issues/256)) ([80a49fe](https://github.com/lumen-oss/lz.n/commit/80a49fee39d9bbb8e685a02973378e4b2adc915e))
+
 ## [3.2.0](https://github.com/lumen-oss/lz.n/compare/v3.1.1...v3.2.0) (2026-10-24)
 
 
